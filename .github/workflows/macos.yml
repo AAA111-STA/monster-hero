@@ -98,7 +98,7 @@ jobs:
         run: |
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.10.1
           export PATH="$(go env GOPATH)/bin:$PATH"
-          wails build -platform darwin/arm64 -s -clean
+          wails build -platform darwin/arm64 -s -skipbindings -clean
           APP=$(find build/bin -maxdepth 1 -type d -name '*.app' | head -1)
           test -n "$APP"
           echo "APP=$APP" >> "$GITHUB_ENV"
