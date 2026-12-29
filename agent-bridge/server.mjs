@@ -13,7 +13,8 @@ import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import { closeSync, existsSync, lstatSync, openSync, readFileSync, readSync, readdirSync, statSync } from 'node:fs';
 import { rename, cp, mkdir, readFile, readdir, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, dirname, extname, join, resolve } from 'node:path';
+import { basename, delimiter, dirname, extname, join, resolve } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -2089,6 +2090,386 @@ function broadcastEvent(payload) {
   }
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Workbench Terminal: one command per Enter, persistent cwd (no PTY needed)  */
+/* -------------------------------------------------------------------------- */
+
+const TERMINAL_OUTPUT_LIMIT = 500000;
+const terminalState = {
+  cwd: '',
+  shell: process.platform === 'win32' ? 'powershell' : 'zsh',
+  child: null,
+  terminalId: null,
+  output: '',
+  flushTimer: null,
+  shellsCache: null,
+  wslCwd: '',
+};
+
+function stripTerminalAnsi(text) {
+  return String(text || '')
+    .replace(/\u001B\][^\u0007]*(?:\u0007|\u001B\\)/g, '')
+    .replace(/\u001B\[[0-?]*[ -/]*[@-~]/g, '')
+    .replace(/\r(?!\n)/g, '\n');
+}
+
+function findFirstExisting(paths) {
+  for (const p of paths) {
+    if (p && existsSync(p)) return p;
+  }
+  return '';
+}
+
+function discoverShells() {
+  if (terminalState.shellsCache) return terminalState.shellsCache;
+  let list = [];
+  if (process.platform === 'win32') {
+    const systemRoot = process.env.SystemRoot || process.env.WINDIR || 'C:\\Windows';
+    const ps = findFirstExisting([
+      join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      join(systemRoot, 'Sysnative', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+    ]);
+    const pwsh = findFirstExisting([
+      join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '7', 'pwsh.exe'),
+      join(process.env.ProgramFiles || 'C:\\Program Files', 'PowerShell', '6', 'pwsh.exe'),
+    ]);
+    const powershellPath = ps || pwsh || 'powershell.exe';
+    list.push({ id: 'powershell', name: ps ? 'Windows PowerShell' : 'PowerShell', path: powershellPath, available: Boolean(ps || pwsh || true) });
+    const cmd = process.env.ComSpec || join(systemRoot, 'System32', 'cmd.exe');
+    list.push({ id: 'cmd', name: '命令提示符 (CMD)', path: cmd, available: existsSync(cmd) || cmd.toLowerCase().endsWith('cmd.exe') });
+    const gitBashCandidates = [
+      join(process.env.ProgramFiles || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'),
+      join(process.env.ProgramW6432 || 'C:\\Program Files', 'Git', 'bin', 'bash.exe'),
+      join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Git', 'bin', 'bash.exe'),
+      join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),
+    ];
+    for (const dir of String(process.env.PATH || process.env.Path || '').split(delimiter)) {
+      if (!dir) continue;
+      for (const exe of ['git.exe', 'git.cmd']) {
+        const gitExe = join(dir, exe);
+        if (!existsSync(gitExe)) continue;
+        const gitRoot = dirname(dir);
+        gitBashCandidates.push(join(gitRoot, 'bin', 'bash.exe'), join(gitRoot, 'usr', 'bin', 'bash.exe'));
+        break;
+      }
+    }
+    const gitBash = findFirstExisting(gitBashCandidates);
+    if (gitBash) list.push({ id: 'git-bash', name: 'Git Bash', path: gitBash, available: true });
+    const wsl = join(systemRoot, 'System32', 'wsl.exe');
+    if (existsSync(wsl)) {
+      let wslReady = false;
+      try {
+        const probe = spawnSync(wsl, ['-e', 'sh', '-c', 'true'], { windowsHide: true, timeout: 8000 });
+        wslReady = probe.status === 0;
+      } catch {}
+      list.push({ id: 'wsl', name: 'WSL (Linux)', path: wsl, available: wslReady });
+    }
+  } else {
+    const candidates =
+      process.platform === 'darwin'
+        ? [['zsh', '/bin/zsh'], ['bash', '/bin/bash'], ['sh', '/bin/sh']]
+        : [['bash', '/bin/bash'], ['zsh', '/bin/zsh'], ['sh', '/bin/sh']];
+    for (const [id, p] of candidates) {
+      if (existsSync(p)) list.push({ id, name: id, path: p, available: true });
+    }
+    if (!list.length) list.push({ id: 'sh', name: 'sh', path: '/bin/sh', available: true });
+  }
+  terminalState.shellsCache = list;
+  if (!list.some((s) => s.id === terminalState.shell)) {
+    terminalState.shell = list[0]?.id || terminalState.shell;
+  }
+  return list;
+}
+
+async function ensureTerminalCwd() {
+  if (terminalState.cwd && existsSync(terminalState.cwd)) return terminalState.cwd;
+  let candidate = '';
+  try {
+    const settings = await readSettings();
+    if (settings?.researchRoot && existsSync(settings.researchRoot)) candidate = settings.researchRoot;
+  } catch {}
+  if (!candidate && kernel.sessionState?.cwd && existsSync(kernel.sessionState.cwd)) candidate = kernel.sessionState.cwd;
+  if (!candidate || !existsSync(candidate)) candidate = STUDIO_ROOT;
+  terminalState.cwd = resolve(candidate);
+  return terminalState.cwd;
+}
+
+function terminalEnv(shellId = '') {
+  const env = { ...process.env };
+  delete env.PYTHONHOME;
+  env.PYTHONUTF8 = shellId === 'cmd' ? '0' : '1';
+  env.PYTHONIOENCODING = shellId === 'cmd' ? 'gbk' : 'utf-8';
+  env.PYTHONUNBUFFERED = '1';
+  env.NO_COLOR = '1';
+  env.TERM = 'xterm-256color';
+  const extras = [
+    join(STUDIO_ROOT, 'runtime', 'python'),
+    join(STUDIO_ROOT, 'runtime', 'python', 'Scripts'),
+    join(STUDIO_ROOT, 'runtime', 'python', 'bin'),
+    join(STUDIO_ROOT, 'runtime', 'venv', 'Scripts'),
+    join(STUDIO_ROOT, 'runtime', 'venv', 'bin'),
+    join(STUDIO_ROOT, 'agent-runtime', 'node'),
+    join(STUDIO_ROOT, 'agent-runtime', 'node', 'bin'),
+  ].filter((p) => existsSync(p));
+  const currentPath = env.PATH || env.Path || '';
+  const nextPath = [...extras, currentPath].filter(Boolean).join(delimiter);
+  env.PATH = nextPath;
+  if (process.platform === 'win32') env.Path = nextPath;
+  return env;
+}
+
+function windowsToWslPath(winPath) {
+  const m = /^([A-Za-z]):[\\/](.*)$/.exec(String(winPath || ''));
+  if (!m) return String(winPath || '').replace(/\\/g, '/');
+  return `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, '/')}`;
+}
+
+function shSingleQuote(text) {
+  return `'${String(text).replace(/'/g, `'\\''`)}'`;
+}
+
+function resolveWslCdCommand(rawCommand, currentWslCwd, winCwd, wslExe) {
+  const m = /^\s*(?:cd|chdir)\b\s*(.*)$/i.exec(rawCommand);
+  if (!m) return null;
+  let rest = m[1].trim();
+  if (!rest) rest = '~';
+  if (rest === '-') return { error: '暂不支持 cd -，请直接输入目标目录。' };
+  if (/[;&|<>]/.test(rest)) return null;
+  const script = `cd ${shSingleQuote(currentWslCwd)} && cd ${rest} && pwd`;
+  try {
+    const r = spawnSync(wslExe, ['-e', 'bash', '-lc', script], {
+      cwd: winCwd,
+      windowsHide: true,
+      timeout: 12000,
+      encoding: 'utf8',
+    });
+    if (r.status === 0) {
+      const lines = String(r.stdout || '').trim().split(/\r?\n/).filter(Boolean);
+      if (lines.length) return { cwd: lines[lines.length - 1].trim() };
+    }
+    const err = String(r.stderr || '').trim().split(/\r?\n/).filter(Boolean).pop();
+    return { error: err || `无法进入目录：${rest}` };
+  } catch (err) {
+    return { error: `WSL 目录切换失败：${err?.message || err}` };
+  }
+}
+
+function buildTerminalSpec(shellId, command, cwd = '') {
+  const shells = discoverShells();
+  const chosen = shells.find((s) => s.id === shellId) || shells[0];
+  const shell = chosen?.id || 'powershell';
+  if (process.platform !== 'win32') {
+    const exe = chosen?.path || '/bin/sh';
+    return { shell, exe, args: ['-c', command] };
+  }
+  if (shell === 'cmd') {
+    const exe = chosen?.path || process.env.ComSpec || 'cmd.exe';
+    // cmd.exe does not understand Node's default backslash-escaped quotes.
+    // Build its command line verbatim and wrap in the outer quotes understood by `/s`.
+    return { shell, exe, args: ['/d', '/s', '/c', `"chcp 65001>nul & ${command}"`], verbatim: true };
+  }
+  if (shell === 'git-bash') {
+    return { shell, exe: chosen?.path, args: ['--noprofile', '--norc', '-c', command] };
+  }
+  if (shell === 'wsl') {
+    if (!terminalState.wslCwd) terminalState.wslCwd = windowsToWslPath(cwd);
+    const script = `cd ${shSingleQuote(terminalState.wslCwd)} && ${command}`;
+    return { shell, exe: chosen?.path || 'wsl.exe', args: ['-e', 'bash', '-lc', script] };
+  }
+  const exe = chosen?.path || 'powershell.exe';
+  const wrapped =
+    "$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $OutputEncoding=[System.Text.Encoding]::UTF8; " +
+    command;
+  const isPwsh = /pwsh\.exe$/i.test(exe);
+  const args = isPwsh ? ['-NoLogo', '-NoProfile', '-Command', wrapped] : ['-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', wrapped];
+  return { shell, exe, args };
+}
+
+function resolveCdCommand(rawCommand, currentCwd) {
+  const m = /^\s*(?:cd|chdir|set-location|sl)\b\s*(.*)$/i.exec(rawCommand);
+  if (!m) return null;
+  let rest = m[1].trim();
+  rest = rest.replace(/^\/d\s+/i, '').trim();
+  if (!rest || rest === '~') return { cwd: homedir() };
+  if (rest === '-') return { error: '暂不支持 cd -，请直接输入目标目录。' };
+  // Only a plain directory change; anything chained is executed as a normal command.
+  if (/[;&|<>]/.test(rest)) return null;
+  let target = rest.replace(/^["']|["']$/g, '').trim();
+  if (!target) return { error: '请指定要进入的目录。' };
+  if (target.startsWith('~')) target = join(homedir(), target.slice(1).replace(/^[/\\]+/, ''));
+  const absolute = resolve(currentCwd, target);
+  try {
+    if (!statSync(absolute).isDirectory()) return { error: `不是目录：${absolute}` };
+  } catch {
+    return { error: `目录不存在：${absolute}` };
+  }
+  return { cwd: absolute };
+}
+
+function abortTerminalChild() {
+  const child = terminalState.child;
+  if (!child || !child.pid) return false;
+  try {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { windowsHide: true, timeout: 8000 });
+    } else {
+      try { process.kill(-child.pid, 'SIGTERM'); } catch { child.kill('SIGTERM'); }
+      setTimeout(() => {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+      }, 1500);
+    }
+  } catch {}
+  return true;
+}
+
+function broadcastTerminalOutput(terminalId, text) {
+  broadcastEvent({ type: 'event', event: 'terminal_output', terminalId, text });
+}
+
+async function startTerminalCommand(body) {
+  if (terminalState.child) {
+    return { ok: false, status: 409, error: '已有命令正在运行，请等待结束或先点击“停止”。' };
+  }
+  const rawCommand = String(body?.command || '').trim();
+  if (!rawCommand) return { ok: false, status: 400, error: '请输入要运行的命令。' };
+  const cwd = await ensureTerminalCwd();
+
+  const requestedShell = String(body?.terminal?.shell || terminalState.shell || '').trim();
+  const shells = discoverShells();
+  if (shells.some((s) => s.id === requestedShell && s.available !== false)) {
+    terminalState.shell = requestedShell;
+  }
+  const activeShellId = terminalState.shell;
+
+  if (activeShellId === 'wsl') {
+    const wslExe = shells.find((s) => s.id === 'wsl')?.path || 'wsl.exe';
+    if (!terminalState.wslCwd) terminalState.wslCwd = windowsToWslPath(cwd);
+    const wslCd = resolveWslCdCommand(rawCommand, terminalState.wslCwd, cwd, wslExe);
+    if (wslCd) {
+      if (wslCd.error) return { ok: false, status: 400, error: wslCd.error };
+      terminalState.wslCwd = wslCd.cwd;
+      const terminalId = `term_${randomUUID()}`;
+      setTimeout(() => {
+        broadcastEvent({ type: 'event', event: 'terminal_end', terminalId, text: '', exitCode: 0, cwd: terminalState.cwd });
+      }, 15);
+      return { ok: true, result: { started: true, terminalId, cwd: terminalState.cwd, shell: activeShellId } };
+    }
+  } else {
+    const cdResult = resolveCdCommand(rawCommand, cwd);
+    if (cdResult) {
+      if (cdResult.error) return { ok: false, status: 400, error: cdResult.error };
+      terminalState.cwd = cdResult.cwd;
+      terminalState.wslCwd = '';
+      const terminalId = `term_${randomUUID()}`;
+      setTimeout(() => {
+        broadcastEvent({ type: 'event', event: 'terminal_end', terminalId, text: '', exitCode: 0, cwd: terminalState.cwd });
+      }, 15);
+      return { ok: true, result: { started: true, terminalId, cwd: terminalState.cwd, shell: activeShellId } };
+    }
+  }
+
+  const spec = buildTerminalSpec(activeShellId, rawCommand, cwd);
+  const terminalId = `term_${randomUUID()}`;
+
+  let child;
+  try {
+    child = spawn(spec.exe, spec.args, {
+      cwd,
+      env: terminalEnv(spec.shell),
+      windowsHide: true,
+      windowsVerbatimArguments: Boolean(spec.verbatim),
+      detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch (err) {
+    return { ok: false, status: 500, error: `无法启动终端：${err?.message || err}` };
+  }
+
+  terminalState.child = child;
+  terminalState.terminalId = terminalId;
+  terminalState.output = '';
+
+  // Hidden CMD has no console handle for `chcp 65001`, so its builtins and
+  // redirected Python output use the system ANSI code page (GBK on Chinese Windows).
+  const useGbk = process.platform === 'win32' && spec.shell === 'cmd';
+  const gbkOut = useGbk ? new TextDecoder('gbk') : null;
+  const gbkErr = useGbk ? new TextDecoder('gbk') : null;
+  const outDecoder = useGbk
+    ? { write: (chunk) => gbkOut.decode(chunk, { stream: true }), end: () => gbkOut.decode() }
+    : new StringDecoder('utf8');
+  const errDecoder = useGbk
+    ? { write: (chunk) => gbkErr.decode(chunk, { stream: true }), end: () => gbkErr.decode() }
+    : new StringDecoder('utf8');
+  let finished = false;
+  let lastSentOutput = '';
+
+  const pushText = (text) => {
+    if (!text) return;
+    terminalState.output += stripTerminalAnsi(text);
+    if (terminalState.output.length > TERMINAL_OUTPUT_LIMIT) {
+      terminalState.output = terminalState.output.slice(-TERMINAL_OUTPUT_LIMIT);
+    }
+  };
+  const flushOutput = () => {
+    if (terminalState.child !== child) return;
+    if (terminalState.output === lastSentOutput) return;
+    lastSentOutput = terminalState.output;
+    broadcastTerminalOutput(terminalId, terminalState.output);
+  };
+  terminalState.flushTimer = setInterval(flushOutput, 80);
+
+  child.stdout?.on('data', (chunk) => pushText(outDecoder.write(chunk)));
+  child.stderr?.on('data', (chunk) => pushText(errDecoder.write(chunk)));
+
+  const finish = (code, signal, errorMessage) => {
+    if (finished) return;
+    finished = true;
+    clearInterval(terminalState.flushTimer);
+    terminalState.flushTimer = null;
+    pushText(outDecoder.end());
+    pushText(errDecoder.end());
+    if (errorMessage) pushText((terminalState.output ? '\n' : '') + errorMessage + '\n');
+    if (terminalState.child === child) terminalState.child = null;
+    terminalState.terminalId = null;
+    const finalOutput = terminalState.output;
+    broadcastEvent({
+      type: 'event',
+      event: 'terminal_end',
+      terminalId,
+      text: finalOutput,
+      exitCode: typeof code === 'number' ? code : signal ? -1 : 1,
+      cwd: terminalState.cwd,
+    });
+  };
+
+  child.on('error', (err) => finish(1, null, `无法启动终端：${err?.message || err}`));
+  child.on('close', (code, signal) => finish(code, signal, ''));
+
+  return {
+    ok: true,
+    result: { started: true, terminalId, cwd, shell: spec.shell, pid: child.pid },
+  };
+}
+
+async function handleTerminalCommand(type, body = {}) {
+  if (type === 'list_shells') {
+    const shells = discoverShells();
+    return { ok: true, result: { shells, selected: { shell: terminalState.shell }, cwd: await ensureTerminalCwd() } };
+  }
+  if (type === 'session_state') {
+    return {
+      ok: true,
+      result: { cwd: await ensureTerminalCwd(), shell: terminalState.shell, running: Boolean(terminalState.child) },
+    };
+  }
+  if (type === 'start_terminal') return startTerminalCommand(body);
+  if (type === 'abort_terminal') {
+    const aborted = abortTerminalChild();
+    return { ok: true, result: { aborted } };
+  }
+  return null;
+}
+
 class MonsterKernelBridge {
   constructor() {
     this.proc = null;
@@ -2518,12 +2899,23 @@ const server = http.createServer(async (req, res) => {
 
     // 3. Forward command to Monster Hero Agent Kernel
     if (req.method === 'POST' && pathname === '/kernel/command') {
+      const { type, body = {}, timeoutMs = 120000 } = await readJsonBody(req);
+      if (!type) return sendJson(res, 400, { error: 'Missing command type' });
+
+      // The workbench terminal runs directly in the bridge so it works even
+      // while the agent kernel is starting or no model profile is configured.
+      const terminalReply = await handleTerminalCommand(type, body);
+      if (terminalReply) {
+        if (!terminalReply.ok) {
+          return sendJson(res, terminalReply.status || 400, { error: terminalReply.error || '终端命令执行失败' });
+        }
+        return sendJson(res, 200, { type: 'response', id: randomUUID(), success: true, result: terminalReply.result });
+      }
+
       if (!kernel.ready || !kernel.initialized) {
         if (!kernel.proc) await kernel.start();
         else await kernel.waitReady(30000);
       }
-      const { type, body = {}, timeoutMs = 120000 } = await readJsonBody(req);
-      if (!type) return sendJson(res, 400, { error: 'Missing command type' });
 
       if (type === 'initialize') {
         const settings = await readSettings();

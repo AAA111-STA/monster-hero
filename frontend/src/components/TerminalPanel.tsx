@@ -24,7 +24,7 @@ interface TermEntry {
   running: boolean;
 }
 
-export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) => {
+export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t }) => {
   const [shells, setShells] = useState<ShellInfo[]>([]);
   const [selectedShell, setSelectedShell] = useState<string>('powershell');
   const [cwd, setCwd] = useState<string>('gis_studio');
@@ -39,7 +39,6 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
   const activeEntryIdRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!kernelReady) return;
     void (async () => {
       try {
         const [shRes, stRes] = await Promise.all([
@@ -55,7 +54,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
         // fallback defaults remain
       }
     })();
-  }, [kernelReady]);
+  }, []);
 
   useEffect(() => {
     const es = subscribeBridge();
@@ -112,7 +111,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
       return;
     }
 
-    if (running || !kernelReady) return;
+    if (running) return;
     setHistory((prev) => [text, ...prev.filter((h) => h !== text)].slice(0, 50));
     setHistIdx(-1);
     if (!override) setCmd('');
@@ -182,7 +181,12 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
     }
   };
 
-  const promptPrefix = selectedShell === 'powershell' ? `PS ${cwd}>` : `${cwd}$`;
+  const isPowerShell = selectedShell === 'powershell';
+  const isCmd = selectedShell === 'cmd';
+  const promptPrefix = isPowerShell ? `PS ${cwd}>` : isCmd ? `${cwd}>` : `${cwd}$`;
+  const promptFor = (dir: string) =>
+    isPowerShell ? `PS ${dir}>` : isCmd ? `${dir}>` : `${dir}$`;
+  const lsCommand = isPowerShell ? 'Get-ChildItem scripts' : isCmd ? 'dir scripts' : 'ls scripts';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -211,7 +215,7 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
           <button className="mini-chip" onClick={() => void runCmd('python --version')}>
             python --version
           </button>
-          <button className="mini-chip" onClick={() => void runCmd('Get-ChildItem scripts')}>
+          <button className="mini-chip" onClick={() => void runCmd(lsCommand)}>
             ls scripts
           </button>
           <button className="mini-chip" onClick={() => void runCmd('git status -s')}>
@@ -238,11 +242,16 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
         className="terminal-surface"
         onClick={() => inputRef.current?.focus()}
       >
+        {entries.length === 0 && (
+          <div className="terminal-welcome">
+            输入命令后按 Enter 运行，Ctrl+C 停止当前命令，输入 cd 可切换目录。
+          </div>
+        )}
         {entries.map((entry) => (
           <div key={entry.id} className="terminal-block">
             <div className="terminal-cmd-line">
               <span className="terminal-prompt">
-                {selectedShell === 'powershell' ? `PS ${entry.cwd}>` : `${entry.cwd}$`}
+                {promptFor(entry.cwd)}
               </span>
               <span className="terminal-cmd-text">{entry.command}</span>
               {entry.exitCode !== undefined && entry.exitCode !== 0 && (
@@ -260,17 +269,16 @@ export const TerminalPanel: React.FC<TerminalPanelProps> = ({ t, kernelReady }) 
             ref={inputRef}
             className="terminal-inline-input"
             value={cmd}
-            disabled={running}
+            readOnly={running}
             onChange={(e) => setCmd(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={t.termPlaceholder}
+            placeholder={running ? '命令运行中，按 Ctrl+C 停止…' : t.termPlaceholder}
             spellCheck={false}
             autoComplete="off"
           />
           {!running && cmd.trim() && (
             <button
               className="btn btn-primary compact-btn"
-              disabled={!kernelReady}
               onClick={() => void runCmd()}
             >
               <Play size={10} />
