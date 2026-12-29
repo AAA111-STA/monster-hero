@@ -43,8 +43,8 @@ monster-hero
 请在我的 Windows 电脑上安装 Monster Hero 遥感智能工作台 0.2.0：
 1. 从 https://github.com/AAA111-STA/monster-hero/releases/download/v0.2.0-beta.1/Monster-Hero-0.2.0-Setup.exe 下载安装包。
 2. 同步下载 https://github.com/AAA111-STA/monster-hero/releases/download/v0.2.0-beta.1/Monster-Hero-0.2.0-Setup.sha256 并核对大小和 SHA-256。
-3. 用 --extract 把安装包解压到 %LOCALAPPDATA%\GISStudio\Versions\0.2.0-agent，告诉我完整路径。
-4. 启动该目录下的 gis-studio.exe。
+3. 用 --extract 把安装包解压到 %LOCALAPPDATA%\MonsterHero\Versions\0.2.0-agent，告诉我完整路径。
+4. 启动该目录下的 MonsterHero.exe。
 ```
 
 ## 命令行 / npx 启动 Web UI
@@ -55,7 +55,7 @@ monster-hero
 npx github:AAA111-STA/monster-hero web
 ```
 
-终端会打印 `Monster Hero Web UI: http://127.0.0.1:5280/` 和用户数据目录 `C:\Users\你的用户名\AppData\Local\GISStudio\Web`，按 `Ctrl+C` 停止服务。支持 `--no-open` 和 `--port 5281`。首次从 npx 运行会自动构建前端并初始化 Python 3.11 运行时；完整说明见 [使用说明.md](使用说明.md)。
+终端会打印 `Monster Hero Web UI: http://127.0.0.1:5280/` 和用户数据目录 `C:\Users\你的用户名\AppData\Local\MonsterHero\Web`，按 `Ctrl+C` 停止服务。支持 `--no-open` 和 `--port 5281`。首次从 npx 运行会自动构建前端并初始化 Python 3.11 运行时；完整说明见 [使用说明.md](使用说明.md)。
 
 ## 主要功能
 
@@ -68,8 +68,8 @@ npx github:AAA111-STA/monster-hero web
 
 ## 数据放在哪
 
-- Windows 桌面版的程序目录在 `C:\Users\你的用户名\AppData\Local\GISStudio\Versions\0.2.0-安装日期-随机后缀\`（也就是 `%LOCALAPPDATA%\GISStudio\Versions\`），每次安装一个独立目录，旧版本不会自动删除。按 Win+R 粘贴 `%LOCALAPPDATA%\GISStudio\Versions` 可以直接打开。
-- 桌面版用户数据在 `C:\Users\你的用户名\AppData\Local\GISStudio\UserData\`。
+- Windows 桌面版的程序目录在 `C:\Users\你的用户名\AppData\Local\MonsterHero\Versions\0.2.0-安装日期-随机后缀\`（也就是 `%LOCALAPPDATA%\MonsterHero\Versions\`），每次安装一个独立目录，旧版本不会自动删除。按 Win+R 粘贴 `%LOCALAPPDATA%\MonsterHero\Versions` 可以直接打开。
+- 桌面版用户数据在 `C:\Users\你的用户名\AppData\Local\MonsterHero\UserData\`。
 - 浏览器版的数据在解压目录下的 `data\browser-beta`，不想保留测试记录时，退出服务后删掉这个目录即可。
 - 你的数据、脚本和导出的图都保存到你打开的项目文件夹里，程序不会上传到远端。智能体、在线底图、GEE 这些功能需要联网并使用你自己的账号或密钥。
 

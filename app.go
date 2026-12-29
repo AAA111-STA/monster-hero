@@ -111,7 +111,7 @@ func (a *App) beforeClose(ctx context.Context) bool {
 	if !dirty {
 		return false
 	}
-	choice, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.QuestionDialog, Title: "GIS Studio", Message: "尚有未保存的更改或运行中的任务。确定放弃并退出吗？", Buttons: []string{"Yes", "No"}, DefaultButton: "No", CancelButton: "No"})
+	choice, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{Type: runtime.QuestionDialog, Title: "Monster Hero 遥感智能工作台", Message: "尚有未保存的更改或运行中的任务。确定放弃并退出吗？", Buttons: []string{"Yes", "No"}, DefaultButton: "No", CancelButton: "No"})
 	return err != nil || choice != "Yes"
 }
 

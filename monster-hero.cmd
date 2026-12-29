@@ -1,8 +1,8 @@
 @echo off
 setlocal
 set "ROOT=%~dp0"
-if exist "%ROOT%gis-studio.exe" (
-  start "" "%ROOT%gis-studio.exe" %*
+if exist "%ROOT%MonsterHero.exe" (
+  start "" "%ROOT%MonsterHero.exe" %*
   exit /b 0
 )
 if exist "%ROOT%runtime\python\python.exe" (

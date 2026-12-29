@@ -81,13 +81,13 @@ func nodeExecutable(projectDir string) string {
 
 func defaultUserDataDir() string {
 	if v := os.Getenv("LOCALAPPDATA"); v != "" {
-		return filepath.Join(v, "GISStudio", "UserData")
+		return filepath.Join(v, "MonsterHero", "UserData")
 	}
 	base, err := os.UserConfigDir()
 	if err != nil || base == "" {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "GISStudio", "UserData")
+	return filepath.Join(base, "MonsterHero", "UserData")
 }
 
 func updatesSupported() bool { return true }

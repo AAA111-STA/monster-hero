@@ -117,7 +117,7 @@ const python = findPython();
 const home = process.env.MONSTER_HERO_HOME
   || process.env.GIS_STUDIO_HOME
   || (process.platform === 'win32'
-    ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'GISStudio', 'Web')
+    ? join(process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local'), 'MonsterHero', 'Web')
     : join(homedir(), '.monster-hero', 'web'));
 if (!process.env.MONSTER_HERO_HOME && !process.env.GIS_STUDIO_HOME) mkdirSync(home, { recursive: true });
 

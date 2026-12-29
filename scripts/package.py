@@ -68,7 +68,7 @@ def finalize():
     shutil.copyfile(OUT/'dependencies.zip',pkg)
     with zipfile.ZipFile(pkg,'a',zipfile.ZIP_DEFLATED,compresslevel=3) as z:
         add_release_sources(z)
-        z.write(ROOT/'build/bin/gis-studio-rc.exe','gis-studio.exe')
+        z.write(ROOT/'build/bin/MonsterHero.exe','MonsterHero.exe')
         z.writestr('installed.json',json.dumps({'version':VERSION}))
         for name in z.namelist():
             if name.startswith(('data/','data_uploads/','logs/','scripts/','.workbuddy/')) or name in ('engine/gee_config.json','.studio_env.json'):
@@ -101,7 +101,7 @@ def finalize():
                 z.write(ROOT/name, name)
         z.writestr('installed-browser.json', json.dumps({'version': VERSION}))
         for name in z.namelist():
-            if name.startswith(('data/','data_uploads/','logs/','.workbuddy/')) or name in ('gis-studio.exe','engine/gee_config.json','.studio_env.json'):
+            if name.startswith(('data/','data_uploads/','logs/','.workbuddy/')) or name in ('MonsterHero.exe','engine/gee_config.json','.studio_env.json'):
                 raise ValueError(name)
     with browser.open('rb') as f:
         bdigest = hashlib.file_digest(f,'sha256').hexdigest()

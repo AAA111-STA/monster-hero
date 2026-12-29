@@ -39,16 +39,16 @@ try {
         Invoke-StudioReleaseStep 'npm.cmd' @('ci','--no-audit','--no-fund')
         Invoke-StudioReleaseStep 'npm.cmd' @('run','build')
     } finally { Pop-Location }
-    $buildArgs = @('build','-s','-m','-nosyncgomod','-o','gis-studio-rc.exe')
+    $buildArgs = @('build','-s','-m','-nosyncgomod','-o','MonsterHero.exe')
     if ($UpdateFeed) {
         $buildArgs += @('-ldflags',"-X main.releaseFeed=$UpdateFeed -X main.publisherThumbprint=$SignerThumbprint")
     }
     Invoke-StudioReleaseStep 'wails' $buildArgs
     Invoke-StudioReleaseStep 'go' @('build','-trimpath','-ldflags','-s -w -H windowsgui','-o','build/releases/setup-stub.exe','./cmd/setup')
-    if ($SignerThumbprint) {Add-StudioSignature 'build\bin\gis-studio-rc.exe'}
+    if ($SignerThumbprint) {Add-StudioSignature 'build\bin\MonsterHero.exe'}
     if (-not $ReuseDependencies) {Invoke-StudioReleaseStep $py @('-B','scripts/package.py','base')}
     Invoke-StudioReleaseStep $py @('-B','scripts/package.py','final')
-    $setup = "build\releases\GIS-Studio-$version-Setup.exe"
+    $setup = "build\releases\Monster-Hero-$version-Setup.exe"
     if ($SignerThumbprint) {
         Add-StudioSignature $setup
         $digest = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()

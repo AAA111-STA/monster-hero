@@ -87,7 +87,7 @@ func unpack(dest string) error {
 			return closeErr
 		}
 	}
-	for _, rel := range []string{"gis-studio.exe", "agent-runtime/node/node.exe", "engine/gis_engine.py", "runtime/python/python.exe", "installed.json"} {
+	for _, rel := range []string{"MonsterHero.exe", "agent-runtime/node/node.exe", "engine/gis_engine.py", "runtime/python/python.exe", "installed.json"} {
 		if _, err := os.Stat(filepath.Join(dest, rel)); err != nil {
 			return err
 		}
@@ -100,7 +100,7 @@ func shortcuts(dir string) error {
 		"$dest = Join-Path ([Environment]::GetFolderPath('Programs')) 'Monster Hero 遥感智能工作台'\n" +
 		"New-Item -ItemType Directory -Force -Path $dest | Out-Null\n" +
 		"$app=$w.CreateShortcut((Join-Path $dest 'Monster Hero 遥感智能工作台.lnk'))\n" +
-		"$app.TargetPath=(Join-Path $env:STUDIO_DEST 'gis-studio.exe')\n" +
+		"$app.TargetPath=(Join-Path $env:STUDIO_DEST 'MonsterHero.exe')\n" +
 		"$app.WorkingDirectory=$env:STUDIO_DEST\n$app.Save()"
 	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'\n"+script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
@@ -110,7 +110,7 @@ func shortcuts(dir string) error {
 
 func installCommand(dir string) error {
 	cmdPath := filepath.Join(dir, "monster-hero.cmd")
-	if err := os.WriteFile(cmdPath, []byte("@echo off\r\nstart \"\" \"%~dp0gis-studio.exe\" %*\r\n"), 0644); err != nil {
+	if err := os.WriteFile(cmdPath, []byte("@echo off\r\nstart \"\" \"%~dp0MonsterHero.exe\" %*\r\n"), 0644); err != nil {
 		return err
 	}
 	script := "$ErrorActionPreference='Stop'\n" +
@@ -137,7 +137,7 @@ func main() {
 		}
 		return
 	}
-	base := filepath.Join(os.Getenv("LOCALAPPDATA"), "GISStudio", "Versions")
+	base := filepath.Join(os.Getenv("LOCALAPPDATA"), "MonsterHero", "Versions")
 	if dialog("安装 Monster Hero 遥感智能工作台 到当前用户目录并创建开始菜单快捷方式？\n\n请预留 6 GB 空间。解压期间请稍候，完成后会有提示。旧版本将保留，可从 Versions 目录启动。", windows.MB_YESNO|windows.MB_ICONQUESTION) != 6 {
 		return
 	}
