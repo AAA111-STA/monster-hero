@@ -1,0 +1,39 @@
+# dependencies and build output
+runtime/
+node_modules/
+frontend/dist/
+build/releases/
+build/qa/
+build/bin/
+*.exe
+*.zip
+*.log
+
+# local user data and secrets
+data/
+data_uploads/
+logs/
+scripts/*.py
+!scripts/build_release.ps1
+!scripts/package.py
+!scripts/start_beta_browser.py
+!scripts/start_browser_workbench.py
+!scripts/bootstrap_runtime.ps1
+!scripts/verify_beta.ps1
+!scripts/verify_release.ps1
+.gis_studio_backups/
+.studio_env.json
+.env
+.env.*
+engine/gee_config.json
+
+# python and editor artifacts
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+.ruff_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

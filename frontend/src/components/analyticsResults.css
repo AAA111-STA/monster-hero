@@ -1,0 +1,303 @@
+.gis-float-win.ar-window {
+  --ar-line: var(--border-strong, #333947);
+  --ar-ink: var(--text-primary, #dbe3ee);
+  --ar-muted: var(--text-secondary, #99aac2);
+  --ar-tint: color-mix(in srgb, var(--accent, #3986fd) 18%, transparent);
+  background: var(--bg-sidebar, #191e27);
+  color: var(--ar-ink);
+  font-size: 12px;
+  box-shadow: 0 14px 62px #0006;
+  isolation: isolate;
+}
+.ar-window i {
+  flex: 1;
+}
+.ar-window :is(button, select, input) {
+  font: inherit;
+  color: inherit;
+  min-height: 27px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+.ar-window :is(select, input) {
+  background: var(--bg-editor, #151922);
+  border: 1px solid var(--ar-line);
+  padding: 3px 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ar-window button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  gap: 6px;
+  background: none;
+  border: 1px solid transparent;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+.ar-window button:hover:not(:disabled) {
+  background: var(--ar-tint);
+}
+.ar-window button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ar-window button[aria-pressed='true'] {
+  background: var(--ar-tint);
+  color: var(--accent, #569eff);
+  border-color: color-mix(in srgb, var(--accent, #569eff) 28%, transparent);
+}
+.ar-window .gis-float-win-header select {
+  max-width: 62%;
+  margin-left: 8px;
+}
+.ar-window .gis-float-win-header button {
+  padding: 4px;
+}
+.ar-window .gis-float-win-header strong {
+  font-size: 13px;
+}
+.ar-empty {
+  margin: auto;
+  text-align: center;
+  max-width: 390px;
+  line-height: 1.8;
+}
+.ar-empty strong {
+  display: block;
+  font-size: 16px;
+}
+.ar-empty p,
+.ar-nav p,
+.plot-properties p,
+.ar-report p {
+  color: var(--ar-muted);
+  line-height: 1.7;
+}
+.ar-tools,
+.plot-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--ar-line);
+  flex: none;
+  flex-wrap: wrap;
+}
+.ar-bottom {
+  border: 0;
+  border-top: 1px solid var(--ar-line);
+  padding-right: 22px;
+}
+.ar-bottom select:first-child {
+  max-width: 26%;
+}
+.ar-bottom input {
+  width: 68px;
+}
+.ar-bottom button.ar-export {
+  background: #246bd2;
+  color: white;
+  padding: 5px 14px;
+}
+.ar-bottom button.ar-export:hover:not(:disabled) {
+  background: #347ce9;
+}
+.ar-content,
+.plot-center {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.ar-charts,
+.plot-editor {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  container-type: inline-size;
+}
+.ar-charts > .ar-nav,
+.plot-editor > .plot-properties {
+  flex: 0 0 clamp(160px, 18cqw, 220px);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 9px 7px;
+  border-right: 1px solid var(--ar-line);
+}
+.plot-editor > .plot-properties {
+  border: 0;
+  border-left: 1px solid var(--ar-line);
+  flex-basis: clamp(185px, 23cqw, 236px);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ar-nav strong,
+.plot-properties strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px 8px;
+}
+.ar-nav button {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  line-height: 1.45;
+  padding: 7px 5px;
+  gap: 8px;
+}
+.ar-nav span,
+.plot-properties small {
+  color: var(--ar-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ar-nav p {
+  padding: 0 8px;
+  font-size: 11px;
+}
+.plot-bar {
+  padding: 4px 8px;
+  gap: 3px;
+}
+.plot-bar button {
+  padding: 2px 6px;
+}
+.plot-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-chrome, #11151b);
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: 100%;
+}
+.plot-paper {
+  background: white;
+  box-shadow: 0 3px 12px #0002;
+  margin: auto;
+}
+.plot-foot {
+  text-align: center;
+  padding: 9px 12px;
+  color: var(--ar-muted);
+}
+.plot-properties label {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  align-items: center;
+}
+.plot-properties :is(input, select) {
+  width: 100%;
+  font-size: 12px;
+}
+.plot-properties input[type='color'] {
+  padding: 2px;
+  height: 26px;
+  cursor: pointer;
+}
+.plot-properties .plot-bar {
+  padding: 0;
+  border: 0;
+}
+.plot-properties .plot-bar button {
+  border-color: var(--ar-line);
+  flex: 1;
+}
+.ar-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.ar-metrics div {
+  padding: 14px 16px;
+  background: var(--bg-editor, #151922);
+  border-radius: 6px;
+  display: grid;
+  gap: 9px;
+}
+.ar-metrics strong {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
+}
+.ar-metrics small {
+  color: var(--ar-muted);
+  font-size: 12px;
+}
+.ar-report,
+.ar-content pre,
+.ar-table {
+  overflow: auto;
+  flex: 1;
+  padding: 10px 22px;
+}
+.ar-content pre {
+  user-select: text;
+  font:
+    12px/1.65 Consolas,
+    monospace;
+  margin: 0;
+}
+.ar-table {
+  padding: 0;
+}
+.ar-table table {
+  border-collapse: collapse;
+  min-width: 100%;
+  white-space: nowrap;
+  user-select: text;
+}
+.ar-table :is(td, th) {
+  border-bottom: 1px solid var(--ar-line);
+  text-align: left;
+  padding: 8px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.ar-table th {
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+  background: var(--bg-editor, #151922);
+}
+.ar-table tr:hover {
+  background: var(--ar-tint);
+}
+.ar-resize {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  cursor: nwse-resize;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(
+    135deg,
+    transparent 43%,
+    var(--ar-muted) 45%,
+    transparent 51%,
+    transparent 60%,
+    var(--ar-muted) 61%,
+    transparent 68%
+  );
+}
+.ar-status {
+  padding: 6px 12px;
+  white-space: pre-wrap;
+  max-height: 80px;
+  overflow: auto;
+  color: var(--ar-ink);
+  cursor: pointer;
+  background: var(--ar-tint);
+}

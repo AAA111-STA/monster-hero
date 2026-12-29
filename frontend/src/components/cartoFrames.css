@@ -1,0 +1,145 @@
+.carto-pro-shell .cf-inspector {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+}
+.carto-pro-shell .cf-heading,
+.carto-pro-shell .cf-inline,
+.carto-pro-shell .cf-layer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  min-width: 0;
+}
+.carto-pro-shell .cf-heading b {
+  flex: 1;
+  font-weight: 600;
+}
+.carto-pro-shell .cf-heading button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  padding: 2px;
+  cursor: pointer;
+}
+.carto-pro-shell .cf-heading input[type='color'] {
+  width: 26px;
+  height: 20px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.carto-pro-shell .cf-layer {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.carto-pro-shell .cf-layer input {
+  accent-color: var(--accent);
+}
+.carto-pro-shell .cf-inspector small {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.carto-pro-shell .cf-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 7px;
+}
+.carto-pro-shell .cf-inspector .carto-input {
+  min-width: 0;
+  width: 100%;
+  height: 28px;
+}
+.carto-pro-shell .cf-inline .carto-input {
+  width: calc(100% - 20px);
+}
+.carto-pro-shell .cf-inline {
+  justify-content: space-between;
+}
+.carto-pro-shell .cf-inline input[aria-label='地图框角标'] {
+  flex: 1;
+}
+.carto-pro-shell .carto-subplot-badge {
+  pointer-events: none;
+  z-index: 7;
+}
+.carto-pro-shell .cf-inspector :disabled,
+.carto-pro-shell .carto-tool-chip:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+.carto-pro-shell .cf-inspector .carto-full-btn {
+  margin: 0;
+  font-size: 12px;
+  padding: 6px 2px;
+}
+.carto-pro-shell .cf-independent {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 10;
+  border: 1px solid;
+  cursor: move;
+  background: white;
+}
+.carto-pro-shell .cf-independent .carto-subplot-cell {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  overflow: hidden;
+}
+.carto-pro-shell .cf-independent.cf-active {
+  cursor: default;
+}
+.carto-pro-shell .carto-map-frame:not(.map-active) {
+  cursor: move;
+}
+.carto-pro-shell .cf-extent {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.carto-pro-shell .cf-done,
+.carto-pro-shell .cf-draw span,
+.carto-pro-shell .cf-preview span {
+  position: absolute;
+  background: #0369a1;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 11px;
+  border: 0;
+  border-radius: 3px;
+  padding: 3px 7px;
+  z-index: 9;
+  white-space: nowrap;
+}
+.carto-pro-shell .cf-draw {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  background: rgba(14, 165, 233, 0.04);
+  border: 0;
+  z-index: 45;
+}
+.carto-pro-shell .cf-preview {
+  border: 1px dashed #0284c7;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: rgba(14, 165, 233, 0.1);
+  z-index: 46;
+}
+.carto-pro-shell button.carto-resize-handle {
+  box-sizing: border-box;
+  padding: 0;
+  width: 10px;
+  height: 10px;
+}

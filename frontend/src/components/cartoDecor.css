@@ -1,0 +1,111 @@
+.carto-pro-shell [data-decor='title'] :is(span, div),
+.carto-pro-shell [data-decor='footer'] span,
+.carto-pro-shell [data-decor^='anno:'] {
+  white-space: pre !important;
+}
+.carto-pro-shell .carto-drag-item.carto-color-key {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+  line-height: 1.2;
+  cursor: move;
+}
+.carto-key {
+  box-sizing: border-box;
+  border: 0.5px solid #000;
+}
+.carto-pro-shell
+  [data-format~='weight']:is(
+    [data-decor='title'],
+    [data-decor='footer'],
+    [data-decor^='anno:'],
+    [data-decor='legend']
+  ) {
+  border: var(--deco-weight) solid var(--deco-line, #000) !important;
+}
+.carto-pro-shell [data-format~='weight'] :is(.carto-key, .legend-swatch) {
+  border: var(--deco-weight) solid var(--deco-line, #000) !important;
+}
+.carto-pro-shell [data-format~='line'] :is(.carto-key, .legend-swatch) {
+  border-color: var(--deco-line) !important;
+}
+.carto-pro-shell [data-format~='weight'] svg [stroke]:not([stroke='none']) {
+  stroke-width: var(--deco-weight) !important;
+}
+.carto-pro-shell [data-format~='line'] svg [stroke]:not([stroke='none']) {
+  stroke: var(--deco-line) !important;
+}
+.carto-pro-shell [data-format~='ink'] svg text {
+  fill: var(--deco-color) !important;
+}
+.carto-pro-shell [data-format~='font'],
+.carto-pro-shell [data-format~='font'] :is(div, span, text) {
+  font-family: var(--deco-font) !important;
+}
+.carto-pro-shell [data-format~='size'],
+.carto-pro-shell [data-format~='size'] :is(div, span, text) {
+  font-size: var(--deco-size) !important;
+}
+.carto-pro-shell [data-format~='bold'],
+.carto-pro-shell [data-format~='bold'] :is(div, span, text) {
+  font-weight: var(--deco-bold) !important;
+}
+.carto-pro-shell [data-format~='italic'],
+.carto-pro-shell [data-format~='italic'] :is(div, span, text) {
+  font-style: var(--deco-style) !important;
+}
+.carto-pro-shell [data-format~='ink'],
+.carto-pro-shell [data-format~='ink'] :is(div, span, text) {
+  color: var(--deco-color) !important;
+}
+.carto-pro-shell [data-format~='leading'],
+.carto-pro-shell [data-format~='leading'] :is(div, span, text) {
+  line-height: var(--deco-leading) !important;
+}
+.carto-pro-shell [data-format~='tracking'],
+.carto-pro-shell [data-format~='tracking'] :is(div, span, text) {
+  letter-spacing: var(--deco-spacing) !important;
+}
+.carto-pro-shell [data-format~='word'],
+.carto-pro-shell [data-format~='word'] :is(div, span, text) {
+  word-spacing: var(--deco-word) !important;
+}
+
+.cs-progress {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: #111b2bc9;
+  color: #fff;
+  font-size: 14px;
+}
+.carto-pro-shell .carto-format-body .element-format button {
+  height: 25px;
+}
+.carto-pro-shell .carto-format-body .element-format label {
+  margin: 0;
+  padding: 0;
+}
+.carto-pro-shell .carto-format-body .element-format output {
+  font-size: 11px;
+}
+
+.cf-format summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-primary);
+  padding: 5px 0;
+}
+.cf-format[open] summary {
+  margin-bottom: 6px;
+  color: var(--accent);
+}
+.cf-inline input[type='range'] {
+  flex: 1;
+  min-width: 0;
+}

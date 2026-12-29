@@ -1,0 +1,305 @@
+.flow-ui .flow-guide {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-secondary);
+  min-height: 36px;
+  flex: none;
+}
+.flow-viewport {
+  container-type: inline-size;
+}
+.flow-main main {
+  container-type: inline-size;
+}
+.flow-guide > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.flow-guide > span {
+  flex: 1;
+  line-height: 1.6;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flow-guide i {
+  font-style: normal;
+}
+.flow-guide b {
+  color: var(--accent);
+}
+.flow-ui .flow-guide button,
+.flow-shortcuts button {
+  font-size: 12px;
+  color: var(--accent);
+  min-height: 25px;
+  padding: 3px 5px;
+  flex: none;
+}
+.flow-ui .flow-guide.connecting {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.flow-shortcuts {
+  display: flex;
+  margin-bottom: 12px;
+  gap: 6px;
+}
+.flow-ui .flow-shortcuts button {
+  border-color: var(--border-strong);
+  flex: 1;
+}
+.flow-ui .flow-viewport:focus {
+  outline: none;
+}
+.flow-ui .flow-node {
+  box-sizing: border-box;
+  padding: 9px 12px 34px;
+  gap: 4px;
+  line-height: 1.35;
+}
+.flow-ui .flow-node > div {
+  font-weight: 600;
+}
+.flow-ui .flow-node strong {
+  font-size: 15px;
+}
+.flow-ui .flow-node small {
+  font-size: 12px;
+}
+.flow-ui .flow-node .flow-port {
+  box-sizing: border-box;
+  top: auto;
+  bottom: 3px;
+  width: auto;
+  min-width: 55px;
+  min-height: 28px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0 5px;
+  gap: 6px;
+  touch-action: none;
+}
+.flow-ui .flow-node .flow-port:hover:not(:disabled),
+.flow-ui .flow-node .flow-port:focus-visible {
+  transform: none;
+  background: var(--accent-soft);
+  border-color: currentColor;
+}
+.flow-ui .flow-port.in {
+  left: -16px;
+  color: var(--text-primary);
+}
+.flow-ui .flow-port.out {
+  right: -14px;
+  color: var(--accent);
+  cursor: crosshair;
+}
+.flow-port i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--bg-editor);
+  border: 2px solid #559fe9;
+  box-sizing: border-box;
+}
+.flow-port.out i {
+  background: #3392df;
+  border: 2px solid var(--bg-editor);
+  box-shadow: 0 0 0 1.5px #559fe9;
+}
+.flow-node .flow-data-kind,
+.flow-report {
+  position: absolute;
+  bottom: 9px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.flow-node .flow-report {
+  right: 14px;
+}
+.flow-ui .flow-node.linking .flow-port.out {
+  color: var(--warning);
+}
+.flow-ui .flow-node.linking .flow-port.out i {
+  background: var(--warning);
+  box-shadow: 0 0 0 2px var(--warning);
+}
+.flow-ui .flow-node.receiving {
+  outline: 2px solid #24b987;
+  outline-offset: 1px;
+  cursor: pointer;
+}
+.flow-ui .flow-node.receiving .flow-port.in {
+  color: var(--success);
+  background: var(--bg-editor);
+  border-color: #24b987;
+}
+.flow-node.receiving .flow-port.in i {
+  background: #24b987;
+  border-color: #24b987;
+}
+.flow-node.receiving.hover-wire {
+  box-shadow: 0 0 0 6px #24b98744;
+}
+.flow-node.unavailable {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+.flow-wire {
+  fill: none;
+  stroke: #459fe9;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.flow-ui .flow-popup {
+  position: fixed;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  width: min(276px, calc(100vw - 18px));
+  max-height: min(480px, calc(100vh - 20px));
+  padding: 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--bg-editor);
+  box-shadow:
+    0 12px 35px #0005,
+    0 2px 7px #0002;
+  outline: none;
+  box-sizing: border-box;
+}
+.flow-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 2px 6px 8px;
+  border-bottom: 1px solid var(--border-strong);
+  margin-bottom: 4px;
+}
+.flow-pop-head strong {
+  font-size: 13px;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.flow-ui .flow-pop-head button {
+  min-height: 22px;
+  padding: 2px;
+  color: var(--text-secondary);
+}
+.flow-popup .flow-choices {
+  min-height: 0;
+  overflow: auto;
+}
+.flow-ui .flow-popup .flow-choices button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  min-height: 32px;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 7px 9px;
+}
+.flow-choices button span {
+  flex: 1;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.flow-choices button svg:last-child {
+  color: var(--text-secondary);
+  width: 12px;
+}
+.flow-popup .flow-choices small {
+  display: block;
+  margin-top: 4px;
+}
+.flow-popup .flow-choices .flow-danger {
+  color: var(--danger, #e76161);
+}
+.flow-ui .flow-popup .flow-search {
+  margin: 4px 6px 8px;
+}
+.flow-popup p {
+  color: var(--text-secondary);
+  margin: 4px 8px 9px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.flow-steps {
+  padding: 6px;
+  line-height: 1.7;
+  overflow: auto;
+}
+.flow-steps div {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.flow-steps b {
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 50%;
+  height: 21px;
+  width: 21px;
+  flex: none;
+  text-align: center;
+}
+.flow-steps p {
+  margin: 0 0 9px;
+}
+.flow-ui .flow-popup .flow-choices button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+@container (max-width:560px) {
+  .flow-guide i {
+    display: none;
+  }
+}
+@container (max-width:420px) {
+  .flow-guide > svg {
+    display: none;
+  }
+  .flow-ui .flow-guide {
+    font-size: 11px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .flow-guide span {
+    min-width: 135px;
+  }
+}
+
+.flow-ui .flow-node .flow-more {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  min-height: 24px;
+  height: 24px;
+  width: 26px;
+  padding: 0;
+  color: var(--text-secondary);
+}
+.flow-ui .flow-node .flow-more:hover {
+  color: var(--text-primary);
+}
+.flow-ui .flow-node.receiving small {
+  color: var(--success);
+}
+.flow-ui .flow-node.receiving {
+  cursor: crosshair;
+}
+.flow-ui .flow-guide b,
+.flow-ui .flow-port.out,
+.flow-ui .flow-guide button {
+  color: color-mix(in srgb, var(--accent) 72%, var(--text-primary));
+}

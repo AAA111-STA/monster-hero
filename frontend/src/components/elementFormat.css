@@ -1,0 +1,101 @@
+.element-format {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+.element-format strong,
+.element-format .ef-row,
+.element-format label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.element-format strong {
+  justify-content: space-between;
+}
+.element-format button,
+.element-format select,
+.element-format input[type='color'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  max-width: 100%;
+  height: 25px;
+  background: #7a8ca517;
+  border: 1px solid #8a9fbc55;
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.element-format button[aria-pressed='true'] {
+  color: #1899ec;
+  background: #1899ec22;
+  border-color: #1899ec;
+}
+.element-format select {
+  flex: 1;
+  width: 60px;
+}
+.element-format option {
+  background: var(--bg-panel, #1c2534);
+  color: var(--text-primary, #eee);
+}
+.element-format output {
+  min-width: 48px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.element-format label input[type='range'] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  height: 18px;
+  accent-color: #128ddb;
+}
+.element-format .ef-row label input[type='color'] {
+  padding: 1px;
+  flex: none;
+  width: 29px;
+}
+.element-format .ef-row b {
+  margin: 0;
+  color: inherit;
+}
+.fig-studio .fig-side textarea,
+.carto-pro-shell textarea.carto-input {
+  width: 100%;
+  min-height: 50px;
+  color: inherit;
+  background: #8d9baf14;
+  border: 1px solid #8d9baf44;
+  border-radius: 4px;
+  font: inherit;
+  resize: vertical;
+  padding: 5px;
+}
+.fig-studio .fig-side .element-format select {
+  width: 60px;
+}
+
+.font-size-field {
+ display:flex; align-items:center; gap:5px; min-width:0;
+ color:var(--text-primary); font-size:12px; white-space:nowrap; line-height:1.45;
+}
+.font-size-field input[type=range] {flex:1; width:0; min-width:26px; margin:0; padding:0; accent-color:var(--accent,#128ddb)}
+.font-size-field input[type=number], .fig-side .font-size-field input[type=number] {
+ flex:0 0 59px; width:59px; min-width:0; height:26px; padding:2px 4px;
+ color:inherit; font:inherit; text-align:right; border:1px solid #8a9fbc55; background:#8190aa12; border-radius:4px;
+ font-variant-numeric:tabular-nums; appearance:textfield;
+}
+.font-size-field input::-webkit-inner-spin-button{appearance:none}
+.font-size-field span:last-child {color:var(--text-secondary)}
+.font-size-field input:focus-visible {outline:1px solid var(--accent)}

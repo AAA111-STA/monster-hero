@@ -1,0 +1,41 @@
+.study-layouts {
+  display: grid;
+  gap: 7px;
+  font-size: 12px;
+}
+.study-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.carto-pro-shell .study-options button,
+.fig-studio .study-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 68px;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.study-options svg {
+  color: var(--text-secondary);
+}
+.study-options button:hover:enabled svg {
+  color: var(--accent);
+}
+.study-options button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.study-layouts small {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.55;
+}

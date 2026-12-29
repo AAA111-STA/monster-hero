@@ -1,0 +1,450 @@
+/* The docked and floating geoprocessing panes share the same controls. */
+.gp {
+  min-width: 0;
+  font:
+    13px/1.5 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  color: var(--text-primary);
+  --gp-blue: color-mix(in srgb, var(--accent) 68%, var(--text-primary));
+  --gp-red: color-mix(in srgb, #f15342 76%, var(--text-primary));
+}
+.gp :is(button, input, select) {
+  font: inherit;
+  min-width: 0;
+}
+.gp
+  :where(.gp-bar, .gp-tree, .gp-search, nav, footer, .gp-label, .gp-picker, .gp-toggle, .gp-checks)
+  button,
+.gp .gp-group > button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  color: inherit;
+  border: 0;
+  border-radius: 3px;
+  padding: 6px;
+}
+.gp :where(.gp-tree, .gp-bar, .gp-search, footer, .gp-picker, .gp-checks) button:hover,
+.gp .gp-group > button:hover {
+  background: var(--bg-hover);
+}
+.gp button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gp button:focus-visible,
+.gp input:focus-visible,
+.gp select:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.gp svg {
+  flex-shrink: 0;
+}
+.gp small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.gp .gold {
+  color: #e1a43b;
+}
+.gp-bar {
+  min-height: 45px;
+  display: flex;
+  align-items: center;
+  padding: 5px 9px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.gp-bar > strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.gp-head {
+  justify-content: space-between;
+  padding-left: 15px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.gp .gp-head .tree-count {
+  color: var(--text-secondary);
+  background: none;
+  font-size: 12px;
+  font-weight: 400;
+  padding-left: 2px;
+}
+.gp-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  margin: 2px 14px 6px;
+  padding: 0 8px;
+  height: 34px;
+  background: var(--bg-editor);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+.gp-search:focus-within {
+  border-color: var(--accent);
+}
+.gp .gp-search input.tb-search-input {
+  padding: 0;
+  flex: 1;
+  height: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  color: var(--text-primary);
+}
+.gp-search input::placeholder {
+  color: var(--text-secondary);
+}
+.gp nav {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  padding: 0 14px;
+  gap: 18px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.gp nav button {
+  justify-content: center;
+  min-height: 36px;
+  color: var(--text-secondary);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 5px 3px;
+}
+.gp nav button:hover {
+  color: var(--text-primary);
+}
+.gp nav button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.gp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  padding: 15px 11px 16px 15px;
+}
+.gp-tree {
+  padding: 6px 3px 12px 7px;
+}
+.gp-tree p {
+  color: var(--text-secondary);
+  text-align: center;
+  margin: 38px 16px;
+}
+.gp-tree > small {
+  padding: 6px 10px;
+}
+.gp .gp-cat {
+  width: 100%;
+  min-height: 39px;
+  gap: 9px;
+  text-align: left;
+}
+.gp-cat > svg:first-child,
+.gp-cat span {
+  color: var(--text-secondary);
+}
+.gp-cat strong {
+  flex: 1;
+  font-weight: 600;
+}
+.gp-cat span {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  padding-right: 6px;
+}
+.gp-children {
+  margin: 0 0 4px 14px;
+  border-left: 1px solid var(--border-strong);
+  padding-left: 9px;
+}
+.gp .gp-row {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 4px;
+  border: none;
+  gap: 0;
+  background: transparent;
+  border-radius: 3px;
+  margin: 0;
+}
+.gp .gp-row:hover,
+.gp .gp-row:focus-within {
+  background: var(--bg-hover);
+}
+.gp .gp-name {
+  flex: 1;
+  text-align: left;
+  gap: 9px;
+  padding: 6px;
+  overflow: hidden;
+}
+.gp .gp-name > svg {
+  color: var(--text-secondary);
+}
+.gp .gp-name .tb-tool-name {
+  font-weight: 400;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.gp .gp-star,
+.gp .gp-info {
+  opacity: 0;
+  color: var(--text-secondary);
+}
+.gp .gp-row:is(:hover, :focus-within) .gp-star,
+.gp-field:is(:hover, :focus-within) .gp-info {
+  opacity: 1;
+}
+.gp .gp-record {
+  text-align: left;
+  width: 100%;
+  padding: 9px;
+  gap: 10px;
+}
+.gp .gp-record div {
+  flex: 1;
+}
+.gp .gp-clear {
+  color: var(--text-secondary);
+  font-size: 12px;
+  margin: 10px auto;
+}
+.gp .gp-about {
+  padding: 6px 15px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  overflow: auto;
+  max-height: 25%;
+  flex: none;
+}
+.gp fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-width: 0;
+}
+.gp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+  min-width: 0;
+}
+.gp-label,
+.gp-box,
+.gp-checks label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+}
+.gp-label b {
+  color: var(--gp-red);
+}
+.gp .gp-info {
+  padding: 0 2px;
+}
+.gp-field :is(input[type='text'], input[type='number'], select) {
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  height: 32px;
+  color: var(--text-primary);
+  background: var(--bg-editor);
+  width: 100%;
+  padding: 0 7px;
+}
+.gp-field select:disabled {
+  color: var(--text-muted);
+}
+.gp-field :is(select, input):enabled:hover {
+  border-color: var(--text-secondary);
+}
+.gp .gp-field [aria-invalid='true'] {
+  border-color: var(--gp-red);
+}
+.gp small.gp-error,
+.gp .err {
+  color: var(--gp-red);
+}
+.gp input[type='checkbox'] {
+  accent-color: var(--accent);
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  margin: 0;
+}
+.gp-picker {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.gp .gp-picker button {
+  color: #dfa646;
+  flex: none;
+  padding: 7px;
+}
+.gp .gp-picker select {
+  flex: 1;
+}
+.gp .gp-group {
+  margin: 4px 0;
+}
+.gp .gp-group > button,
+.gp .gp-group h4 {
+  width: 100%;
+  text-align: left;
+  font-weight: 600;
+  margin: 3px 0 6px;
+  padding: 7px 0;
+}
+.gp .gp-checks {
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  overflow: auto;
+  max-height: 172px;
+  background: var(--bg-editor);
+}
+.gp .gp-checks button {
+  font-size: 12px;
+  color: var(--gp-blue);
+  padding: 4px 0;
+}
+.gp .gp-checks label {
+  min-height: 26px;
+  cursor: pointer;
+}
+.gp .gp-box {
+  margin-bottom: 13px;
+}
+.gp .gp-toggle {
+  display: flex;
+  gap: 4px;
+  font-size: 12px;
+  margin-bottom: 15px;
+}
+.gp .gp-toggle button {
+  color: var(--text-secondary);
+  padding: 4px 10px;
+}
+.gp .gp-toggle button[aria-pressed='true'] {
+  color: var(--gp-blue);
+  background: var(--accent-soft);
+}
+.gp .tb-code-pane {
+  min-height: 0;
+  overflow: auto;
+  padding: 10px;
+}
+.gp .tb-create-drawer {
+  max-height: 65%;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.gp footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-strong);
+}
+.gp footer .tb-run-btn {
+  width: auto;
+  min-width: 96px;
+  padding: 0 17px;
+  font-weight: 600;
+  background: #246ad3;
+  color: white;
+}
+.gp footer .tb-run-btn:enabled:hover {
+  background: #1b60c5;
+}
+.gp .gp-quick {
+  justify-content: space-evenly;
+  font-size: 12px;
+  padding: 7px 6px;
+}
+.gp .gp-quick svg {
+  color: var(--gp-blue);
+}
+.gp-status {
+  flex: none;
+  max-height: 28%;
+  overflow: auto;
+  background: var(--bg-editor);
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 9px 15px;
+  overflow-wrap: anywhere;
+}
+.gp-status.ok > span {
+  color: color-mix(in srgb, #1fac81 80%, var(--text-primary));
+}
+.gp-status summary {
+  cursor: pointer;
+  margin-top: 3px;
+  color: var(--text-secondary);
+}
+.gp-status pre {
+  white-space: pre-wrap;
+  user-select: text;
+  color: var(--text-primary);
+}
+
+.gp-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.gp .gp-note {
+  margin-bottom: 14px;
+}
+.gp .gp-field .gp-label button {
+  flex-shrink: 0;
+}
+
+@media (max-height: 780px) {
+  .gp .gp-cat {
+    min-height: 31px;
+    padding-block: 4px;
+  }
+  .gp .gp-row {
+    min-height: 27px;
+  }
+  .gp .gp-row button {
+    padding-block: 3px;
+  }
+  .gp .gp-tree {
+    padding-block: 4px;
+  }
+  .gp .gp-field {
+    margin-bottom: 10px;
+  }
+}
