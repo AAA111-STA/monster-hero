@@ -24,6 +24,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download bundled agent runtime
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REL_ID=$(gh api "repos/${{ github.repository }}/releases" --paginate --jq ".[] | select(.tag_name==\"$RELEASE_TAG\") | .id" | head -1)
+          test -n "$REL_ID"
+          ASSET_ID=$(gh api "repos/${{ github.repository }}/releases/$REL_ID/assets" --paginate --jq '.[] | select(.name=="agent-runtime-runtime.zip") | .id' | head -1)
+          test -n "$ASSET_ID"
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET_ID" -o /tmp/agent-runtime-runtime.zip
+          mkdir -p agent-runtime/runtime
+          unzip -q /tmp/agent-runtime-runtime.zip -d agent-runtime/runtime
+          test -f agent-runtime/runtime/index.mjs
+
       - uses: actions/setup-go@v5
         with:
           go-version: "1.22"
