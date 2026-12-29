@@ -52,8 +52,10 @@ jobs:
           rm -rf runtime/python
           cp -R "$PY_ROOT" runtime/python
           runtime/python/bin/python3 -c "import sys; print('bundled python:', sys.executable, sys.version)"
+          brew install libomp
+          cp /opt/homebrew/opt/libomp/lib/libomp.dylib runtime/python/lib/libomp.dylib
           runtime/python/bin/python3 -m pip install --no-cache-dir --break-system-packages -r engine/requirements.txt
-          runtime/python/bin/python3 -c "import geopandas, rasterio, sklearn, optuna, xgboost, openpyxl, xlrd; print('runtime imports OK')"
+          runtime/python/bin/python3 -c "import geopandas, rasterio, sklearn, optuna, xgboost, lightgbm, openpyxl, xlrd; print('runtime imports OK')"
 
       - name: Stage browser build
         run: |
