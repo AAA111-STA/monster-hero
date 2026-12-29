@@ -1,0 +1,31 @@
+{
+  "name": "monster-hero",
+  "version": "0.2.0",
+  "description": "Monster Hero 遥感智能工作台 Web UI 启动器",
+  "type": "module",
+  "bin": {
+    "monster-hero": "./bin/monster-hero.mjs"
+  },
+  "files": [
+    "bin",
+    "engine",
+    "agent-bridge",
+    "mcp-servers",
+    "skills",
+    "frontend/dist",
+    "scripts/start_browser_workbench.py",
+    "scripts/start_beta_browser.py",
+    "scripts/bootstrap_runtime.ps1",
+    "README.md",
+    "使用说明.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "prepare": "npm ci --prefix frontend && npm run build --prefix frontend",
+    "web": "node bin/monster-hero.mjs web"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}

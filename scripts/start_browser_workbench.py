@@ -10,18 +10,19 @@ import os
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HOME = ROOT / "data" / "browser-beta"
+HOME = Path(os.environ.get("MONSTER_HERO_HOME") or os.environ.get("GIS_STUDIO_HOME") or ROOT / "data" / "browser-beta").resolve()
 DIST = ROOT / "frontend" / "dist"
 INDEX = DIST / "index.html"
 ENGINE_PORT = 18765
 BRIDGE_PORT = 18766
-WEB_PORT = 5280
+WEB_PORT = int(os.environ.get("GIS_STUDIO_WEB_PORT") or 5280)
 URL = f"http://127.0.0.1:{WEB_PORT}/"
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -99,7 +100,7 @@ def source_mode() -> bool:
     raise SystemExit(subprocess.call(cmd))
 
 
-def browser_mode() -> None:
+def browser_mode(foreground: bool = False) -> None:
     if not INDEX.is_file():
         source_mode()
     py = str(python_exe())
@@ -109,6 +110,7 @@ def browser_mode() -> None:
     env = dict(os.environ)
     env.update({
         "GIS_STUDIO_HOME": str(HOME),
+        "GIS_STUDIO_BROWSER_MODE": "1",
         "GIS_STUDIO_ENGINE_PORT": str(ENGINE_PORT),
         "GIS_STUDIO_AGENT_PORT": str(BRIDGE_PORT),
         "GIS_STUDIO_ENGINE_URL": f"http://127.0.0.1:{ENGINE_PORT}",
@@ -125,6 +127,44 @@ def browser_mode() -> None:
         proc = subprocess.Popen(args, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
                                 stdout=log, stderr=log, **extra)
         return proc
+
+    children: list[subprocess.Popen] = []
+    if foreground:
+        if not port_open(WEB_PORT):
+            threading.Thread(target=serve_static, daemon=True).start()
+            if not wait_http(WEB_PORT, "/", b"Monster Hero", None, 15):
+                raise SystemExit(f"页面服务没有就绪，请查看 {HOME / 'logs' / 'web.log'}")
+        elif not wait_http(WEB_PORT, "/", b"Monster Hero", None, 2):
+            raise SystemExit(f"端口 {WEB_PORT} 已被其他程序占用，请换一个端口：monster-hero web --port 5281")
+        engine_proc = None
+        if not port_open(ENGINE_PORT):
+            engine_proc = spawn("engine", [py, "-B", "-u", "engine/gis_engine.py"], ROOT)
+            if engine_proc is not None:
+                children.append(engine_proc)
+        bridge_proc = None
+        if not port_open(BRIDGE_PORT):
+            bridge_proc = spawn("bridge", [node, "agent-bridge/server.mjs"], ROOT)
+            if bridge_proc is not None:
+                children.append(bridge_proc)
+        try:
+            if not wait_http(ENGINE_PORT, "/health", b"layerCount", engine_proc, 90):
+                raise RuntimeError(f"引擎没有就绪，请查看 {HOME / 'logs' / 'engine.log'}")
+            if not wait_http(BRIDGE_PORT, "/health", b"kernelReady", bridge_proc, 90):
+                raise RuntimeError(f"智能体服务没有就绪，请查看 {HOME / 'logs' / 'bridge.log'}")
+            print(f"Monster Hero Web UI: {URL}", flush=True)
+            print(f"用户数据目录: {HOME}", flush=True)
+            print("按 Ctrl+C 停止服务", flush=True)
+            if "--no-open" not in sys.argv:
+                webbrowser.open(URL)
+            while True:
+                time.sleep(0.5)
+        except KeyboardInterrupt:
+            pass
+        finally:
+            for proc in children:
+                if proc.poll() is None:
+                    proc.terminate()
+        return
 
     # Static server is started as its own process so it stays alive after this command returns.
     if not port_open(WEB_PORT):
@@ -163,4 +203,4 @@ if __name__ == "__main__":
     if "--serve-static" in sys.argv:
         serve_static()
     else:
-        browser_mode()
+        browser_mode(foreground="--foreground" in sys.argv)

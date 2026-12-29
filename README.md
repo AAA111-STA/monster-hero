@@ -47,6 +47,16 @@ monster-hero
 4. 启动该目录下的 gis-studio.exe。
 ```
 
+## 命令行 / npx 启动 Web UI
+
+浏览器版可以像 DeepSeek Harness 一样从命令行启动。需要 Node.js 20+：
+
+```powershell
+npx github:AAA111-STA/monster-hero web
+```
+
+终端会打印 `Monster Hero Web UI: http://127.0.0.1:5280/` 和用户数据目录 `C:\Users\你的用户名\AppData\Local\GISStudio\Web`，按 `Ctrl+C` 停止服务。支持 `--no-open` 和 `--port 5281`。首次从 npx 运行会自动构建前端并初始化 Python 3.11 运行时；完整说明见 [使用说明.md](使用说明.md)。
+
 ## 主要功能
 
 - 地图与图层：拖入 GeoJSON、Shapefile、GeoPackage、GeoTIFF、CSV、XLSX 等格式，查看属性表、切换底图和样式。
@@ -90,4 +100,5 @@ npm ci --prefix frontend
 ## 许可
 
 MIT License，见 [LICENSE](LICENSE)。
+
 
