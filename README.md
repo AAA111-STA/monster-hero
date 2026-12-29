@@ -2,7 +2,7 @@
 
 ![Monster Hero 遥感智能工作台封面](docs/cover.png)
 
-这是给 GIS、遥感和空间数据分析用的本地工作台。Windows 10/11 可以直接安装桌面版，也可以解压浏览器版用命令行打开。启动后先看到 Monster Hero 动画，点「进入工作台」就能用，不需要注册或登录账号。
+这是给 GIS、遥感和空间数据分析用的本地工作台。Windows 10/11 可以直接安装桌面版，也可以解压浏览器版用命令行打开。浏览器版和桌面版使用同一套前端、引擎、智能体服务、模型代码、插件商城和内置终端，不是精简版；区别只是桌面版用独立程序窗口，浏览器版在默认浏览器里打开，数据放在解压目录内。启动后先看到 Monster Hero 动画，点「进入工作台」就能用，不需要注册或登录账号。
 
 当前版本是 `0.2.0`，属于测试阶段。仓库和安装包里都没有演示工程、预置图层或示例数据，第一次打开工作区是空的。
 
@@ -35,6 +35,18 @@ monster-hero
 
 或者在命令提示符里运行 `monster-hero.cmd`。第一次启动要等本地引擎就绪，窗口会自动打开；以后重复运行同一条命令只会重新打开页面，不会重复启动服务。
 
+## 让智能体帮你安装
+
+把下面这段发给电脑上的智能体（Codex、Claude Code、Trae、豆包等有本机终端权限的智能体）即可，完整说明见 [使用说明.md](使用说明.md)。
+
+```text
+请在我的 Windows 电脑上安装 Monster Hero 遥感智能工作台 0.2.0：
+1. 从 https://github.com/AAA111-STA/monster-hero/releases/download/v0.2.0-beta.1/Monster-Hero-0.2.0-Setup.exe 下载安装包。
+2. 同步下载 https://github.com/AAA111-STA/monster-hero/releases/download/v0.2.0-beta.1/Monster-Hero-0.2.0-Setup.sha256 并核对大小和 SHA-256。
+3. 用 --extract 把安装包解压到 %LOCALAPPDATA%\GISStudio\Versions\0.2.0-agent，告诉我完整路径。
+4. 启动该目录下的 gis-studio.exe。
+```
+
 ## 主要功能
 
 - 地图与图层：拖入 GeoJSON、Shapefile、GeoPackage、GeoTIFF、CSV、XLSX 等格式，查看属性表、切换底图和样式。
@@ -46,8 +58,9 @@ monster-hero
 
 ## 数据放在哪
 
-- Windows 桌面版的程序文件在 `%LOCALAPPDATA%\GISStudio\Versions\`，每次安装一个独立目录，旧版本不会自动删除，确认新版没问题后可以自己删旧目录。
-- 浏览器版的数据在解压目录下的 `data/browser-beta`，不想保留测试记录时，退出服务后删掉这个目录即可。
+- Windows 桌面版的程序目录在 `C:\Users\你的用户名\AppData\Local\GISStudio\Versions\0.2.0-安装日期-随机后缀\`（也就是 `%LOCALAPPDATA%\GISStudio\Versions\`），每次安装一个独立目录，旧版本不会自动删除。按 Win+R 粘贴 `%LOCALAPPDATA%\GISStudio\Versions` 可以直接打开。
+- 桌面版用户数据在 `C:\Users\你的用户名\AppData\Local\GISStudio\UserData\`。
+- 浏览器版的数据在解压目录下的 `data\browser-beta`，不想保留测试记录时，退出服务后删掉这个目录即可。
 - 你的数据、脚本和导出的图都保存到你打开的项目文件夹里，程序不会上传到远端。智能体、在线底图、GEE 这些功能需要联网并使用你自己的账号或密钥。
 
 ## 已知限制
