@@ -34,7 +34,7 @@ jobs:
           test -n "$ASSET_ID"
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/octet-stream" "https://api.github.com/repos/${{ github.repository }}/releases/assets/$ASSET_ID" -o /tmp/agent-runtime-runtime.zip
           mkdir -p agent-runtime/runtime
-          unzip -q /tmp/agent-runtime-runtime.zip -d agent-runtime/runtime
+          ditto -x -k /tmp/agent-runtime-runtime.zip agent-runtime/runtime
           test -f agent-runtime/runtime/index.mjs
 
       - uses: actions/setup-go@v5
