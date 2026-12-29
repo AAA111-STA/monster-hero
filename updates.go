@@ -14,7 +14,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -57,16 +56,8 @@ func newer(version string) bool {
 	return cmp > 0
 }
 
-func verifyPublisher(path string) error {
-	script := "$s=Get-AuthenticodeSignature -LiteralPath $env:STUDIO_PACKAGE; if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Thumbprint -ne $env:STUDIO_PUBLISHER){exit 1}"
-	cmd := exec.Command("powershell.exe", "-NonInteractive", "-NoProfile", "-Command", script)
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-	cmd.Env = append(os.Environ(), "STUDIO_PACKAGE="+path, "STUDIO_PUBLISHER="+publisherThumbprint)
-	return cmd.Run()
-}
-
 func (a *App) onReady(ctx context.Context) {
-	if validHTTPS(releaseFeed) && publisherThumbprint != "" {
+	if updatesSupported() && validHTTPS(releaseFeed) && publisherThumbprint != "" {
 		go func() {
 			if err := a.checkUpdate(ctx); err != nil {
 				a.appendLog("app.log", "update check: "+err.Error())

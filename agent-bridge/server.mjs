@@ -19,6 +19,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const STUDIO_ROOT = resolve(__dirname, '..');
 const AGENT_RUNTIME_DIR = join(STUDIO_ROOT, 'agent-runtime');
+function bundledNodePath() {
+  for (const rel of [['agent-runtime', 'node', 'node.exe'], ['agent-runtime', 'node', 'bin', 'node'], ['agent-runtime', 'node', 'node']]) {
+    const candidate = join(STUDIO_ROOT, ...rel);
+    if (existsSync(candidate)) return candidate;
+  }
+  return '';
+}
 const USER_ROOT = process.env.GIS_STUDIO_HOME || STUDIO_ROOT;
 const DATA_DIR = join(USER_ROOT, 'data');
 const sessionKey = process.env.GIS_STUDIO_ENGINE_TOKEN || '';
@@ -2098,8 +2105,8 @@ class MonsterKernelBridge {
   }
 
   resolveNodeBinary() {
-    const bundled = join(AGENT_RUNTIME_DIR, 'node', 'node.exe');
-    if (existsSync(bundled)) return bundled;
+    const bundled = bundledNodePath();
+    if (bundled) return bundled;
     return process.execPath;
   }
 
@@ -3980,9 +3987,7 @@ let agyGisMcpEnsured = false;
 function ensureAgyGisMcp(agyCli) {
   if (agyGisMcpEnsured) return true;
   try {
-    const nodeCli = existsSync(join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe'))
-      ? join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe')
-      : process.execPath;
+    const nodeCli = bundledNodePath() || process.execPath;
     const mcpScript = join(STUDIO_ROOT, 'mcp-servers', 'gis-studio-mcp.mjs');
     const cfgPath = join(homedir(), '.gemini', 'config', 'mcp_config.json');
     let has = false;
@@ -6471,9 +6476,7 @@ async function runExternalAgentPrompt(id, prompt, modelOverride, history = [], r
     }
   } catch {}
 
-  const nodeCli = existsSync(join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe'))
-    ? join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe')
-    : process.execPath;
+  const nodeCli = bundledNodePath() || process.execPath;
   const agentCliPath = join(STUDIO_ROOT, 'mcp-servers', 'gis-agent-cli.mjs');
   const cliHint = `[Workbench CLI fallback] If native workbench tool calls are unavailable to you, run this command through your shell tool: "${nodeCli}" "${agentCliPath}" call <toolName> '<JSON args>'  (or "list" to see all tool names, "ui activity=toolbox" for UI navigation).`;
   const uiSummary = `[Current UI State] ${JSON.stringify(workbenchUiState)}`;
@@ -6742,9 +6745,7 @@ async function runExternalAgentPrompt(id, prompt, modelOverride, history = [], r
       } else if (id === 'antigravity' && /gemini/i.test(basename(cli))) {
         const geminiJs = join(dirname(cli), 'node_modules', '@google', 'gemini-cli', 'bundle', 'gemini.js');
         if (existsSync(geminiJs)) {
-          exe = existsSync(join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe'))
-            ? join(STUDIO_ROOT, 'agent-runtime', 'node', 'node.exe')
-            : process.execPath;
+          exe = bundledNodePath() || process.execPath;
           args = [geminiJs];
         } else {
           exe = cli;

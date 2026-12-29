@@ -27,7 +27,9 @@ CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def python_exe() -> Path:
-    for rel in ("runtime/python/python.exe", "runtime/venv/Scripts/python.exe"):
+    candidates = ("runtime/python/python.exe", "runtime/venv/Scripts/python.exe",
+                  "runtime/python/bin/python3", "runtime/venv/bin/python3")
+    for rel in candidates:
         p = ROOT / rel
         if p.is_file():
             return p
@@ -35,9 +37,10 @@ def python_exe() -> Path:
 
 
 def node_exe() -> str:
-    p = ROOT / "agent-runtime" / "node" / "node.exe"
-    if p.is_file():
-        return str(p)
+    for rel in ("agent-runtime/node/node.exe", "agent-runtime/node/bin/node", "agent-runtime/node/node"):
+        p = ROOT / rel
+        if p.is_file():
+            return str(p)
     import shutil
     return shutil.which("node") or "node"
 
@@ -118,8 +121,9 @@ def browser_mode() -> None:
     def spawn(name: str, args: list[str], cwd: Path) -> subprocess.Popen | None:
         log_path = HOME / "logs" / f"{name}.log"
         log = log_path.open("ab", buffering=0)
+        extra = {"creationflags": CREATE_NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
         proc = subprocess.Popen(args, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL,
-                                stdout=log, stderr=log, creationflags=CREATE_NO_WINDOW)
+                                stdout=log, stderr=log, **extra)
         return proc
 
     # Static server is started as its own process so it stays alive after this command returns.

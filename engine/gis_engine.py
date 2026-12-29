@@ -1591,7 +1591,7 @@ def _probe_python_exe(exe_path_str: str) -> dict[str, Any] | None:
             "displayName": f"Python {sys.version.split()[0]} ({env_name})",
             "isEngineDefault": True,
             "hasGeopandas": True,
-            "hasJupyter": shutil.which("jupyter") is not None or (p.parent / "Scripts" / "jupyter.exe").exists(),
+            "hasJupyter": shutil.which("jupyter") is not None or (p.parent / "Scripts" / "jupyter.exe").exists() or (p.parent / "bin" / "jupyter").exists(),
             "hasMatplotlib": matplotlib is not None,
         }
 
@@ -1637,7 +1637,7 @@ def _probe_python_exe(exe_path_str: str) -> dict[str, Any] | None:
     except Exception:
         pass
     if not has_jup:
-        has_jup = (p.parent / "Scripts" / "jupyter.exe").exists() or (p.parent / "Scripts" / "jupyter-notebook.exe").exists()
+        has_jup = (p.parent / "Scripts" / "jupyter.exe").exists() or (p.parent / "Scripts" / "jupyter-notebook.exe").exists() or (p.parent / "bin" / "jupyter").exists()
     return {
         "id": str(p.resolve()),
         "path": str(p.resolve()),
@@ -1658,9 +1658,10 @@ def _discover_jupyter_kernelspecs() -> list[dict[str, Any]]:
     jup_candidates = []
     if shutil.which("jupyter"):
         jup_candidates.append(shutil.which("jupyter"))
-    default_jup = Path(sys.executable).parent / "Scripts" / "jupyter.exe"
-    if default_jup.exists():
-        jup_candidates.append(str(default_jup))
+    for default_jup in (Path(sys.executable).parent / "Scripts" / "jupyter.exe", Path(sys.executable).parent / "bin" / "jupyter"):
+        if default_jup.exists():
+            jup_candidates.append(str(default_jup))
+            break
     for jup in jup_candidates:
         try:
             res = subprocess.run(
@@ -1675,7 +1676,7 @@ def _discover_jupyter_kernelspecs() -> list[dict[str, Any]]:
                 for kname, kobj in (data.get("kernelspecs") or {}).items():
                     sp = kobj.get("spec") or {}
                     argv = sp.get("argv") or []
-                    py_path = argv[0] if argv and str(argv[0]).lower().endswith(".exe") else ""
+                    py_path = str(argv[0]) if argv and str(argv[0]) else ""
                     specs[kname] = {
                         "name": kname,
                         "displayName": sp.get("display_name") or kname,
@@ -1691,6 +1692,9 @@ def _discover_jupyter_kernelspecs() -> list[dict[str, Any]]:
     appdata = os.environ.get("APPDATA", "")
     kernel_roots = [
         Path(appdata) / "jupyter" / "kernels",
+        Path.home() / "Library" / "Jupyter" / "kernels",
+        Path("/usr/local/share/jupyter/kernels"),
+        Path("/opt/homebrew/share/jupyter/kernels"),
         Path("D:/Jupyter_Kernels/share/jupyter/kernels"),
         Path(os.environ.get("PROGRAMDATA", "C:/ProgramData")) / "jupyter" / "kernels",
     ]
@@ -1704,7 +1708,7 @@ def _discover_jupyter_kernelspecs() -> list[dict[str, Any]]:
             try:
                 sp = json.loads(kj.read_text(encoding="utf-8"))
                 argv = sp.get("argv") or []
-                py_path = argv[0] if argv and str(argv[0]).lower().endswith(".exe") else ""
+                py_path = str(argv[0]) if argv and str(argv[0]) else ""
                 specs[kname] = {
                     "name": kname,
                     "displayName": sp.get("display_name") or kname,
@@ -1771,7 +1775,7 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
     def add_py(path_like: str | Path) -> None:
         try:
             p = Path(str(path_like).strip().strip('"'))
-            if p.exists() and p.is_file() and p.name.lower() == "python.exe":
+            if p.exists() and p.is_file() and p.name.lower() in {"python.exe", "python3", "python"}:
                 key = str(p.resolve()).lower()
                 if "windowsapps" not in key and key not in seen_py:
                     seen_py.add(key)
@@ -1781,7 +1785,12 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
 
     add_py(sys.executable)
 
-    # 1. PATH where python
+    # 1. PATH interpreters (POSIX) and Windows launcher/where discovery
+    if os.name != "nt":
+        for name in ("python3", "python"):
+            found = shutil.which(name)
+            if found:
+                add_py(found)
     for cmd in (["where.exe", "python"], ["py", "-0p"]):
         try:
             res = subprocess.run(
@@ -1824,6 +1833,13 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
         home / "anaconda3",
         home / "miniconda3",
         home / "miniforge3",
+        home / "opt" / "anaconda3",
+        home / "opt" / "miniconda3",
+        home / "opt" / "miniforge3",
+        Path("/opt/anaconda3"),
+        Path("/opt/miniconda3"),
+        Path("/opt/homebrew"),
+        Path("/usr/local"),
         Path("C:/ProgramData/anaconda3"),
         Path("C:/ProgramData/miniconda3"),
         Path("D:/anaconda3"),
@@ -1878,11 +1894,13 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
 
     for croot in conda_roots:
         if croot.exists():
-            add_py(croot / "python.exe")
+            for rel in ("python.exe", "bin/python3", "bin/python"):
+                add_py(croot / rel)
             envs_dir = croot / "envs"
             if envs_dir.exists():
-                for env_py in envs_dir.glob("*/python.exe"):
-                    add_py(env_py)
+                for pattern in ("*/python.exe", "*/bin/python3", "*/bin/python"):
+                    for env_py in envs_dir.glob(pattern):
+                        add_py(env_py)
 
     # Probe all Python interpreters in parallel
     python_envs: list[dict[str, Any]] = []
@@ -1918,7 +1936,7 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
     def add_r(path_like: str | Path) -> None:
         try:
             p = Path(str(path_like).strip().strip('"'))
-            if p.exists() and p.is_file() and p.name.lower() == "rscript.exe":
+            if p.exists() and p.is_file() and p.name.lower() in {"rscript.exe", "rscript"}:
                 key = str(p.resolve()).lower()
                 if key not in seen_r:
                     seen_r.add(key)
@@ -1926,8 +1944,9 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
         except Exception:
             pass
 
-    if shutil.which("Rscript"):
-        add_r(shutil.which("Rscript") or "")
+    for rname in ("Rscript", "rscript"):
+        if shutil.which(rname):
+            add_r(shutil.which(rname) or "")
     # Universal Windows Registry discovery for R (HKLM/HKCU\Software\R-core\R)
     try:
         import winreg  # type: ignore
@@ -1959,6 +1978,9 @@ def discover_environments(force_refresh: bool = False) -> dict[str, Any]:
     except Exception:
         pass
     for pat in [
+        "/usr/local/bin/Rscript",
+        "/opt/homebrew/bin/Rscript",
+        "/Library/Frameworks/R.framework/Resources/bin/Rscript",
         "C:/Program Files/R/*/bin/Rscript.exe",
         "C:/Program Files/R/*/bin/x64/Rscript.exe",
         "D:/Program Files/R/*/bin/Rscript.exe",

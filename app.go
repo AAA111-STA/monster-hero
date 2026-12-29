@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"golang.org/x/sys/windows"
 	"io"
 	"net"
 	"net/http"
@@ -19,9 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
-	"unsafe"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -29,7 +26,7 @@ import (
 type App struct {
 	ctx         context.Context
 	mu          sync.Mutex
-	job         windows.Handle
+	job         any
 	home        string
 	bridgeURL   string
 	bridgeErr   string
@@ -86,7 +83,7 @@ func (a *App) startup(ctx context.Context) {
 	if a.home == "" {
 		a.home = a.projectDir
 		if _, err := os.Stat(filepath.Join(a.projectDir, "installed.json")); err == nil {
-			a.home = filepath.Join(os.Getenv("LOCALAPPDATA"), "GISStudio", "UserData")
+			a.home = defaultUserDataDir()
 		}
 	}
 	if err := a.startServices(); err != nil {
@@ -102,10 +99,8 @@ func (a *App) shutdown(ctx context.Context) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.closed = true
-	if a.job != 0 {
-		windows.CloseHandle(a.job)
-		a.job = 0
-	}
+	closePlatformJob(a.job)
+	a.job = nil
 }
 
 func (a *App) SetPendingChanges(pending bool) { a.mu.Lock(); a.pending = pending; a.mu.Unlock() }
@@ -124,7 +119,13 @@ func (a *App) resolveProjectDir() string {
 	candidates := []string{}
 	if exe, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exe)
-		candidates = append(candidates, exeDir, filepath.Dir(exeDir), filepath.Dir(filepath.Dir(exeDir)))
+		// macOS .app layout keeps external resources in Contents/Resources.
+		candidates = append(candidates,
+			exeDir,
+			filepath.Join(exeDir, "..", "Resources"),
+			filepath.Dir(exeDir),
+			filepath.Dir(filepath.Dir(exeDir)),
+		)
 	}
 	if cwd, err := os.Getwd(); err == nil {
 		candidates = append(candidates, cwd)
@@ -155,23 +156,12 @@ func resolvePythonExe(projectDir string) string {
 	if v := strings.TrimSpace(os.Getenv("GIS_STUDIO_PYTHON")); v != "" {
 		candidates = append(candidates, v)
 	}
-	// Production layouts: bundled runtime or project virtual environment first.
-	bundled := []string{
-		filepath.Join(projectDir, "runtime", "python", "python.exe"),
-		filepath.Join(projectDir, "runtime", "venv", "Scripts", "python.exe"),
-		filepath.Join(projectDir, "python", "python.exe"),
-		filepath.Join(projectDir, "venv", "Scripts", "python.exe"),
-		filepath.Join(projectDir, ".venv", "Scripts", "python.exe"),
-	}
+	exeDir := ""
 	if exe, err := os.Executable(); err == nil {
-		exeDir := filepath.Dir(exe)
-		bundled = append(bundled,
-			filepath.Join(exeDir, "runtime", "python", "python.exe"),
-			filepath.Join(exeDir, "python", "python.exe"),
-		)
+		exeDir = filepath.Dir(exe)
 	}
-	candidates = append(candidates, bundled...)
-	for _, name := range []string{"python", "python3"} {
+	candidates = append(candidates, pythonExecutableCandidates(projectDir, exeDir)...)
+	for _, name := range []string{"python3", "python"} {
 		if p, err := exec.LookPath(name); err == nil {
 			candidates = append(candidates, p)
 		}
@@ -181,18 +171,12 @@ func resolvePythonExe(projectDir string) string {
 			return c
 		}
 	}
-	return "python"
+	return "python3"
 }
 
 func (a *App) startServices() error {
-	job, err := windows.CreateJobObject(nil, nil)
+	job, err := newPlatformJob()
 	if err != nil {
-		return err
-	}
-	info := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
-	info.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-	if _, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&info)), uint32(unsafe.Sizeof(info))); err != nil {
-		windows.CloseHandle(job)
 		return err
 	}
 	a.job = job
@@ -213,8 +197,25 @@ func (a *App) startServices() error {
 	a.engineURL = fmt.Sprintf("http://127.0.0.1:%d", ep)
 	a.bridgeURL = fmt.Sprintf("http://127.0.0.1:%d", bp)
 	python := resolvePythonExe(a.projectDir)
-	node := filepath.Join(a.projectDir, "agent-runtime", "node", "node.exe")
-	env := append(os.Environ(), "GIS_STUDIO_ENGINE_PORT="+strconv.Itoa(ep), "GIS_STUDIO_AGENT_PORT="+strconv.Itoa(bp),
+	node := nodeExecutable(a.projectDir)
+	pathDirs := []string{}
+	for _, dir := range []string{filepath.Dir(python), filepath.Dir(node)} {
+		if filepath.IsAbs(dir) {
+			pathDirs = append(pathDirs, dir)
+		}
+	}
+	if inherited := os.Getenv("PATH"); inherited != "" {
+		pathDirs = append(pathDirs, inherited)
+	}
+	baseEnv := make([]string, 0, len(os.Environ())+10)
+	for _, kv := range os.Environ() {
+		upper := strings.ToUpper(kv)
+		if strings.HasPrefix(upper, "PATH=") || strings.HasPrefix(upper, "PYTHONHOME=") {
+			continue
+		}
+		baseEnv = append(baseEnv, kv)
+	}
+	env := append(baseEnv, "PATH="+strings.Join(pathDirs, string(os.PathListSeparator)), "GIS_STUDIO_ENGINE_PORT="+strconv.Itoa(ep), "GIS_STUDIO_AGENT_PORT="+strconv.Itoa(bp),
 		"GIS_STUDIO_ENGINE_TOKEN="+a.engineToken, "GIS_STUDIO_ENGINE_URL="+a.engineURL, "GIS_STUDIO_BRIDGE_URL="+a.bridgeURL,
 		"GIS_STUDIO_PYTHON="+python, "GIS_STUDIO_HOME="+a.home, "PYTHONUTF8=1", "PYTHONNOUSERSITE=1", "PYTHONDONTWRITEBYTECODE=1")
 	if err := os.MkdirAll(filepath.Join(a.home, "logs"), 0755); err != nil {
@@ -235,7 +236,7 @@ func (a *App) launch(name, bin, entry string, env []string) error {
 	cmd := exec.Command(bin, filepath.Join(a.projectDir, entry))
 	cmd.Dir = a.projectDir
 	cmd.Env = env
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	prepareCommand(cmd)
 	f, err := os.OpenFile(filepath.Join(a.home, "logs", name+".log"), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600)
 	if err != nil {
 		return err
@@ -246,12 +247,7 @@ func (a *App) launch(name, bin, entry string, env []string) error {
 	if err = cmd.Start(); err != nil {
 		return fmt.Errorf("%s 启动失败: %w", name, err)
 	}
-	h, err := windows.OpenProcess(windows.PROCESS_SET_QUOTA|windows.PROCESS_TERMINATE, false, uint32(cmd.Process.Pid))
-	if err == nil {
-		err = windows.AssignProcessToJobObject(a.job, h)
-		windows.CloseHandle(h)
-	}
-	if err != nil {
+	if err = trackProcess(a.job, cmd.Process); err != nil {
 		cmd.Process.Kill()
 		cmd.Wait()
 		return err
